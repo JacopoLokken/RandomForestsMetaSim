@@ -1,0 +1,26 @@
+# --- generated data and outputs -------------------------------------------
+# Everything under data/ is regenerated deterministically by the pipeline.
+# Archive separately (e.g. OSF) and cite from the manuscript rather than
+# committing to git history. (data/ itself stays trackable, e.g. a data/README.)
+data/datasets/
+data/results_raw/
+data/results/
+data/bench_raw/
+*.rds
+
+# --- runtime state and caches ---------------------------------------------
+.wave_light_high
+.wave_heavy_high
+.peek_cache/
+
+# --- cluster logs ----------------------------------------------------------
+logs/
+slurm-*.out
+slurm-*.err
+
+# --- OS / editor / R session cruft ----------------------------------------
+.DS_Store
+.Rhistory
+.RData
+.Rproj.user/
+*~

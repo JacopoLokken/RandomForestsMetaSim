@@ -1,0 +1,16 @@
+# Normalize line endings in the repository. Shell and Slurm scripts MUST be LF
+# or bash on the cluster can fail ("bad interpreter"), so all text files are
+# stored and checked out as LF regardless of the OS they are edited on.
+* text=auto eol=lf
+
+*.R      text eol=lf
+*.sh     text eol=lf
+*.slurm  text eol=lf
+*.md     text eol=lf
+*.cff    text eol=lf
+*.txt    text eol=lf
+
+# Binary artifacts: never touch line endings.
+*.rds    binary
+*.pdf    binary
+*.png    binary

@@ -1,0 +1,60 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the preregistration and this repository."
+title: "MetaForest under within-study sampling-error correlation: a Monte Carlo robustness study"
+authors:
+  - given-names: Jacopo Francesco Taraldsrud
+    family-names: "Løkken"
+    affiliation: "University of Oslo"
+    # orcid: I dont have one :(  
+type: End-to-end simulation workflow for meta-analtyic random forests
+repository-code: "https://github.com/TODO_USER/TODO_REPO"   # TODO
+license: MIT   
+keywords:
+  - Meta-Analysis
+  - MetaForest
+  - Random Forests
+  - Monte Carlo simulation
+  - Sampling-error correlation
+  - Machine Learning 
+# Preferred citation for the study itself (the preregistration).
+preferred-citation:
+  type: report
+  title: "Preregistration: MetaForest under within-study sampling-error correlation"
+  authors:
+    - given-names: Jacopo Francesco Taraldsrud
+      family-names: Løkken
+  year: 2026        # TODO
+  url: "https://osf.io/TODO"   # TODO: OSF preregistration URL / DOI
+
+# Software this project depends on. These are the packages to cite in the
+# manuscript's references. I should run citation("<pkg>") in R for the exact entries later on
+references:
+  - type: software
+    title: "metaforest: Exploring Heterogeneity in Meta-Analysis using Random Forests"
+    authors:
+      - family-names: "Van Lissa"
+        given-names: "Caspar J."
+  - type: software
+    title: "metafor: Meta-Analysis Package for R"
+    authors:
+      - family-names: Viechtbauer
+        given-names: Wolfgang
+  - type: software
+    title: "ranger: A Fast Implementation of Random Forests"
+    authors:
+      - family-names: Wright
+        given-names: "Marvin N."
+      - family-names: Ziegler
+        given-names: Andreas
+  - type: software
+    title: "caret: Classification and Regression Training"
+    authors:
+      - family-names: Kuhn
+        given-names: Max
+  - type: software
+    title: "MASS: Support Functions and Datasets for Venables and Ripley's MASS"
+    authors:
+      - family-names: Venables
+        given-names: "William N."
+      - family-names: Ripley
+        given-names: "Brian D."
