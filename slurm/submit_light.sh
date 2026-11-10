@@ -6,7 +6,7 @@
 #   inside sim.slurm's 10h wall, so they keep N_CHUNKS=20 (1000/20 = 50 reps per
 #   task) and do not override the wall (unlike heavy). Reps already written by
 #   earlier waves are skipped on resume (per-rep file.exists check in
-#   03_Simulation1.R).
+#   03_Simulation.R).
 #   Wave sequence to reach 1000 reps: 1 5, then 6 10, 11 15, 16 20.
 #     bash submit_light.sh 1 5
 #

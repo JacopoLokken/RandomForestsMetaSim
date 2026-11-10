@@ -22,12 +22,12 @@
 #   here is cluster-specific. It runs anywhere R and the datasets are present.
 #
 # OUTPUT 
-#   convergence_check.pdf                    one OOB-vs-trees page per cell
+#   checks/convergence_check.pdf             one OOB-vs-trees page per cell
 #   provenance/sessionInfo_convergence.txt   package versions
 #
 # RUN
 #   Rscript checks/convergence_check.R
-#   Then retrieve convergence_check.pdf (WinSCP or any file transfer) to view.
+#   Then retrieve checks/convergence_check.pdf (WinSCP or any file transfer) to view.
 
 library(metaforest)
 source("R/01_DGP_functions.R")
@@ -65,7 +65,7 @@ fit_one <- function(cid) {
   list(cond = cond, fit = fit)
 }
 
-pdf("convergence_check.pdf", width = 9, height = 6)
+pdf("checks/convergence_check.pdf", width = 9, height = 6)
 cat(sprintf("Seed = %d   Max trees = %d\n\n", SEED, MAX_TREES))
 for (nm in names(cells)) {
   res  <- fit_one(cells[[nm]])
@@ -83,4 +83,4 @@ for (nm in names(cells)) {
 writeLines(capture.output(sessionInfo()), "provenance/sessionInfo_convergence.txt")
 
 dev.off()
-cat("\nWrote convergence_check.pdf\n")
+cat("\nWrote checks/convergence_check.pdf\n")

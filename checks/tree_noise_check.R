@@ -40,7 +40,7 @@ source("R/01_DGP_functions.R")
 
 CID       <- 111                    # STUDY-SPECIFIC worst cell: k=20, n_j=3, sparse, tau2=0.16, rho_e=0.8
 N_SEEDS   <- 20
-TREE_GRID <- c(2000, 5000, 7000)
+TREE_GRID <- c(2000, 5000, 10000, 20000)
 SEED_BASE <- 20250626L
 
 cond <- conditions[conditions$id == CID, ]

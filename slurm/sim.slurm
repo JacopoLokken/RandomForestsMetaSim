@@ -2,7 +2,7 @@
 #SBATCH --job-name=mf_sim
 #SBATCH --account=ec600            # CLUSTER-SPECIFIC: replace with your own Slurm account
 #SBATCH --time=10:00:00            # default wall. OVERRIDDEN per-tier: submit_heavy.sh passes its own --time (command-line --time beats this directive); submit_light.sh does not, so light runs at this value. Size from your OWN benchmark, not ours.
-#SBATCH --mem-per-cpu=2G           # our benchmark: peak RSS ~957 MB, 2G leaves ~4x headroom. Verify on your nodes.
+#SBATCH --mem-per-cpu=2G           # twin benchmark (job 4173204): peak RSS ~1.12 GB on the heaviest cell, so 2G x 2 cpus leaves ~3.6x headroom. Verify on your nodes.
 #SBATCH --cpus-per-task=2          # our benchmark: 2 cores most efficient (4 scaled poorly). Defines SLURM_CPUS_PER_TASK (used below and by ranger).
 #SBATCH --array=1-351%80           # bare-run fallback: 351 conditions, one task each, %80 = max concurrent. OVERRIDDEN by submit_light.sh / submit_heavy.sh, which pass their own condition-ID subset and cap.
 #SBATCH --output=logs/sim_%A_%a.out
@@ -52,6 +52,6 @@ fi
 
 cd /projects/ec600/jacopo_metaforest   # CLUSTER-SPECIFIC: set to your project root
 # N_REPS, N_CHUNKS, CHUNK are read from the environment (set by submit_light.sh /
-# submit_heavy.sh via --export). Bare-run defaults inside 03_Simulation1.R:
+# submit_heavy.sh via --export). Bare-run defaults inside 03_Simulation.R:
 # N_REPS=1000, N_CHUNKS=1, CHUNK=1 (one task = all 1000 reps).
-Rscript R/03_Simulation1.R
+Rscript R/03_Simulation.R

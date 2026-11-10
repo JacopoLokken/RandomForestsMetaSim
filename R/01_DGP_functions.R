@@ -1,7 +1,7 @@
 # PURPOSE
 #   Single source of truth for the data-generating process (DGP) and the
 #   experimental design. Sourced by 02_DGP_Pregenerate.R (generation),
-#   03_Simulation1.R (analysis), and 04_Results1.R (aggregation), so all three
+#   03_Simulation.R (analysis), and 04_Results.R (aggregation), so all three
 #   see identical factor levels, the same generate_dataset(), and the same
 #   condition grid.
 #
@@ -49,9 +49,9 @@ rhoe_levels <- c(0.0, 0.2, 0.5, 0.8)
 
 # FACTOR 5: Sparsity
 betas <- list(
-  sparse   = c(0.8, 0.5, 0.0, 0.0, 0.0, 0.0),
-  moderate = c(0.8, 0.5, 0.2, 0.0, 0.0, 0.0),
-  dense    = c(0.8, 0.5, 0.2, 0.2, 0.0, 0.0)
+  sparse   = c(0.144, 0.09, 0.0, 0.0, 0.0, 0.0),
+  moderate = c(0.144, 0.09, 0.036, 0.0, 0.0, 0.0),
+  dense    = c(0.144, 0.09, 0.036, 0.036, 0.0, 0.0)
 )
 
 

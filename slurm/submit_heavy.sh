@@ -40,7 +40,7 @@
 #   TIMEOUT at the wall   -> raise WALL_HEAVY.
 #   NODE_FAIL / CANCELLED -> wall is not the cause; a plain resubmit backfills.
 #   A dead task costs only the in-flight rep: the per-rep write in
-#   03_Simulation1.R (lines 295-297) is unconditional and resume skips existing
+#   03_Simulation.R (lines 295-297) is unconditional and resume skips existing
 #   files, so one backfill pass per wave is a legitimate steady state.
 #
 # WAVES: 65 chunks = 13 waves of five.

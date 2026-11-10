@@ -38,14 +38,15 @@ export N_REPS=3
 export N_CHUNKS=1
 export CHUNK=1
 
-# READING THE RESULT. /usr/bin/time -v appends to each task log:
+# READING THE RESULT. /usr/bin/time -v writes to STDERR, so all three numbers land
+#   in the .err task log, NOT the .out (which carries R stdout plus the Slurm epilogue):
 #   "Elapsed (wall clock) time"   -> per-rep wall = Elapsed_seconds / N_REPS
 #   "Percent of CPU this job got" -> ~100% x cores (e.g. ~200% at 2) = threads
 #                                    pinned OK; thousands of % = ranger NOT
 #                                    pinned (a bug -- check num.threads in R)
 #   "Maximum resident set size"   -> peak RAM in KB; sets --mem-per-cpu
 #   Pull all three:
-#     grep -E "Elapsed|Percent of CPU|Maximum resident" logs/bench_<JOBID>_268.out
+#     grep -E "Elapsed|Percent of CPU|Maximum resident" logs/bench_<JOBID>_268.err
 #
 # CORE SCALING (is 4 cores worth it over 2?). Run the same cell at each count:
 #     sbatch --cpus-per-task=2 benchmark.slurm
@@ -56,4 +57,4 @@ export CHUNK=1
 #   efficiency ~1.0 -> 4 cores scale well; use 4.
 #   efficiency ~0.5 -> 4 cores buy little; keep 2 (queues faster, half the RAM).
 #   Our result was poor scaling at 4, so production uses 2. Yours may differ.
-/usr/bin/time -v Rscript R/03_Simulation1.R
+/usr/bin/time -v Rscript R/03_Simulation.R

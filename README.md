@@ -8,16 +8,16 @@ studies, effect sizes per study, and moderator sparsity, and measures how
 MetaForest's out-of-bag performance and moderator selection behave across the
 grid.
 
-This repository contains the full pipeline: data-generating process, dataset
-pre-generation, the simulation engine, aggregation, and the diagnostics used to
-justify design choices and monitor a long cluster run. It is written for a
+This repository contains the full pipeline, i.e., data-generating process, dataset
+pre-generation, the simulation engine, aggregation, the analysis and manuscript
+figures, and the diagnostics used to justify design choices and monitor a long
+cluster run. It is written for a
 Slurm HPC cluster but reproduces on a single machine at reduced scale.
 
-> Status: simulation code is complete and preregistered. Results are not
-> reported here; see the preregistration for hypotheses and analysis plan.
 
 
-## Design at a glance
+
+## Design overview
 
 A fully crossed factorial over five factors (351 conditions, 1,000 replications
 each = 351,000 datasets):
@@ -43,63 +43,91 @@ single source of truth for the design.
 flowchart TD
     A["R/01_DGP_functions.R<br/>defines the 351-condition grid and the DGP"] --> B
     B["R/02_DGP_Pregenerate.R<br/>run via slurm/pregen_array.slurm (Slurm array)<br/>generate every dataset once"] --> D[("data/datasets/<br/>cond_XXX / rep_YYYY.rds")]
-    D --> C["R/03_Simulation1.R<br/>run via slurm/submit_light.sh and slurm/submit_heavy.sh<br/>fit MetaForest per replication, in two-tier waves"]
+    D --> C["R/03_Simulation.R<br/>run via slurm/sim.slurm, submitted by<br/>slurm/submit_light.sh and slurm/submit_heavy.sh<br/>fit MetaForest per replication, in two-tier waves"]
     C --> E[("data/results_raw/<br/>cond_XXX / rep_YYYY.rds  (one file per rep)")]
-    E --> F["R/04_Results1.R<br/>run via slurm/aggregate.slurm<br/>aggregate to outcome tables"]
+    E --> F["R/04_Results.R<br/>run via slurm/aggregate.slurm<br/>aggregate to outcome tables"]
     F --> G[("data/results/<br/>results_condition + results_moderator (.rds and .csv)")]
+    G --> H["R/05_Analysis.R<br/>numbers, tables and pooled models for the Results"]
+    H --> I["R/Figures.R<br/>manuscript figures (same R session as R/05_Analysis.R)"]
+    I --> J[("R/Figures/<br/>fig_pred_*.pdf, fig_sel_*.pdf")]
 
     BM["slurm/benchmark.slurm<br/>measure per-rep cost, RAM, core scaling"] -.->|sizes the wave config| C
     CV["checks/convergence_check.R<br/>checks/tree_noise_check.R"] -.->|justify num.trees, before the run| C
     WS["checks/wave_status.R<br/>coverage, gaps, next command"] -.->|monitor, during the run| C
     WP["checks/weights_peek.R<br/>rep integrity"] -.->|validate, during the run| E
+    FS["checks/fit_status_scan.R<br/>failed fits, warnings, interim looks"] -.->|triage, during the run| E
 ```
 
-Read left to right: define the design, freeze the data, analyse each
-replication, aggregate. The dashed nodes are diagnostics, not pipeline stages:
-two of them inform choices before the run, two monitor it while it runs.
+Read top to bottom: define the design, freeze the data, analyse each
+replication, aggregate, then analyse the tables and draw the figures. The dashed
+nodes are diagnostics, not pipeline stages: two of them inform choices before
+the run, three monitor it while it runs.
 
 
 ## Repository structure
 
 ```
 .
-├── R/                        # analysis scripts (run from the project root)
-│   ├── 01_DGP_functions.R    #   design + data-generating process (sourced by 02, 03, 04)
-│   ├── 02_DGP_Pregenerate.R  #   generate every (condition, rep) dataset once
-│   ├── 03_Simulation1.R      #   analysis engine: fit MetaForest per replication
-│   └── 04_Results1.R         #   aggregate raw per-rep files into outcome tables
+├── README.md
+├── CLUSTER.md                  # cluster setup, two-tier wave scheme, monitoring
+├── CITATION.cff                # how to cite this repository
+├── LICENSE                     # MIT
 │
-├── slurm/                    # all Slurm job scripts (run from the project root)
-│   ├── pregen_array.slurm    #   array job for R/02 (one condition per task)
-│   ├── sim.slurm             #   array job template for R/03 (one condition per task)
-│   ├── submit_light.sh       #   wave submitter for the fast (light) conditions
-│   ├── submit_heavy.sh       #   wave submitter for the slow (heavy) conditions
-│   ├── benchmark.slurm       #   one-off timing / RAM / core-scaling measurement
-│   └── aggregate.slurm       #   single job for R/04
+├── R/                          # analysis scripts (run from the project root)
+│   ├── 01_DGP_functions.R      #   design + data-generating process (sourced by 02, 03, 04)
+│   ├── 02_DGP_Pregenerate.R    #   generate every (condition, rep) dataset once
+│   ├── 03_Simulation.R         #   analysis engine: fit MetaForest per replication
+│   ├── 04_Results.R            #   aggregate raw per-rep files into outcome tables
+│   ├── 05_Analysis.R           #   Results numbers, tables and pooled models
+│   ├── Figures.R               #   manuscript figures (run after 05_Analysis.R, same session)
+│   └── Figures/                #   figure output (vector PDF)
+│       ├── fig_prediction.pdf
+│       ├── fig_pred_dist.pdf
+│       ├── fig_pred_split.pdf
+│       ├── fig_pred_forest.pdf
+│       ├── fig_sel_rates.pdf
+│       ├── fig_sel_counts.pdf
+│       ├── fig_sel_recovery.pdf
+│       ├── fig_sel_forest.pdf
+│       └── fig_sel_gap.pdf
 │
-├── checks/                   # diagnostics (safe to run alongside a live run)
-│   ├── wave_status.R         #   coverage + gap report, prints the next wave command
-│   ├── convergence_check.R   #   num.trees justification (OOB error vs trees, PDF)
-│   ├── tree_noise_check.R    #   num.trees bias/noise quantification on the worst cell
-│   └── weights_peek.R        #   confirms reps are distinct and tuning is live
+├── slurm/                      # all Slurm job scripts (run from the project root)
+│   ├── pregen_array.slurm      #   array job for R/02 (one condition per task)
+│   ├── sim.slurm               #   array job template for R/03 (one condition per task)
+│   ├── submit_light.sh         #   wave submitter for the fast (light) conditions
+│   ├── submit_heavy.sh         #   wave submitter for the slow (heavy) conditions
+│   ├── benchmark.slurm         #   one-off timing / RAM / core-scaling measurement
+│   └── aggregate.slurm         #   single job for R/04
 │
-├── data/                     # GENERATED by the pipeline (git-ignored); created at runtime
-│   ├── datasets/             #   from R/02: frozen input data
+├── checks/                     # diagnostics (safe to run alongside a live run)
+│   ├── wave_status.R           #   coverage + gap report, prints the next wave command
+│   ├── fit_status_scan.R       #   triage of raw rep files: failed fits, warnings, interim looks
+│   ├── convergence_check.R     #   num.trees justification (OOB error vs trees, PDF)
+│   ├── convergence_check.pdf   #   output of convergence_check.R
+│   ├── tree_noise_check.R      #   num.trees bias/noise quantification on the worst cell
+│   └── weights_peek.R          #   confirms reps are distinct and tuning is live
+│
+├── data/                       # GENERATED by the pipeline (git-ignored); created at runtime
+│   ├── datasets/               #   from R/02: frozen input data
+│   │   ├── conditions.rds
 │   │   └── cond_XXX/rep_YYYY.rds
-│   ├── results_raw/          #   from R/03: one result file per rep
+│   ├── results_raw/            #   from R/03: one result file per rep
 │   │   └── cond_XXX/rep_YYYY.rds
-│   └── results/              #   from R/04: aggregated tables
+│   └── results/                #   from R/04, R/05 and checks/fit_status_scan.R
 │       ├── results_condition.rds / .csv
-│       └── results_moderator.rds / .csv
+│       ├── results_moderator.rds / .csv
+│       ├── prediction_by_condition.csv
+│       └── fit_status_scan.csv, fit_status_failed_reps.csv, fit_status_warnings.csv
 │
-├── provenance/               # sessionInfo, node hardware, diagnostic CSVs
-├── logs/                     # Slurm stdout / stderr
-├── .wave_light_high          # wave state pointer (integer; written by submit_light.sh)
-└── .wave_heavy_high          # wave state pointer (integer; written by submit_heavy.sh)
+├── provenance/                 # created at runtime: sessionInfo, node hardware, diagnostic CSVs
+├── logs/                       # created at runtime: Slurm stdout / stderr (git-ignored)
+├── .wave_light_high            # wave state pointer (integer; written by submit_light.sh)
+└── .wave_heavy_high            # wave state pointer (integer; written by submit_heavy.sh)
 ```
 
-Everything under `data/` is regenerated by the pipeline and is not tracked in
-git (see `.gitignore`); the directories are created at runtime. The generated
+Everything under `data/` and `logs/` is regenerated by the pipeline and is not
+tracked in git (see `.gitignore`); these directories, like `provenance/`, are
+created at runtime. The generated
 data can be archived separately (for example on OSF) and cited from the
 manuscript.
 
@@ -129,20 +157,39 @@ and monitoring.
 ### On a Slurm cluster
 
 ```bash
+# 0. Slurm does not create the log directory itself
+mkdir -p logs
+
 # 1. Freeze the datasets (one array task per condition)
 sbatch slurm/pregen_array.slurm
 
 # 2. Size the resource requests for YOUR nodes before the main run
-sbatch slurm/benchmark.slurm        # then read per-rep time / RAM / scaling from the logs
+sbatch slurm/benchmark.slurm       # then read per-rep time / RAM / scaling from the logs
 
 # 3. Run the analysis in waves (light and heavy tiers; see CLUSTER.md)
 bash slurm/submit_light.sh 1 5
 bash slurm/submit_heavy.sh 1 5
 #    monitor and get the next command:
-Rscript checks/wave_status.R        # run from the project root
+Rscript checks/wave_status.R       # run from the project root
+Rscript checks/fit_status_scan.R   # failed fits and warnings so far
 
 # 4. Aggregate once every rep file is present
 sbatch slurm/aggregate.slurm
+```
+
+### Analysis and figures
+
+`R/05_Analysis.R` reads `results_condition.csv` and `results_moderator.csv`
+from `data/results/` and computes the numbers, tables and pooled models
+reported in the Results. `R/Figures.R` uses objects created by
+`R/05_Analysis.R`, so run both in the same R session, in that order, with the
+project root as the working directory (if you only have the aggregated CSVs,
+put them in `data/results/` first).
+
+```r
+setwd("path/to/RandomForestsMetaSim")   # the project root
+source("R/05_Analysis.R")
+source("R/Figures.R")
 ```
 
 ### On a single machine (no Slurm, reduced scale)
@@ -156,10 +203,10 @@ locally, loop the id yourself and lower the replication count:
 for i in $(seq 1 351); do SLURM_ARRAY_TASK_ID=$i Rscript R/02_DGP_Pregenerate.R; done
 
 # analyse, e.g. 5 reps per condition as a smoke test
-for i in $(seq 1 351); do SLURM_ARRAY_TASK_ID=$i N_REPS=5 Rscript R/03_Simulation1.R; done
+for i in $(seq 1 351); do SLURM_ARRAY_TASK_ID=$i N_REPS=5 Rscript R/03_Simulation.R; done
 
 # aggregate
-Rscript R/04_Results1.R
+Rscript R/04_Results.R
 ```
 
 Runtime scales with the heavy cells (large `k * n_j`); the full 1,000-rep run is
@@ -168,7 +215,7 @@ an HPC-scale job, not a laptop one.
 
 ## Outputs
 
-`R/04_Results1.R` writes two tidy tables to `data/results/`, each as `.rds` (primary)
+`R/04_Results.R` writes two tidy tables to `data/results/`, each as `.rds` (primary)
 and `.csv` (mirror):
 
 - **`results_condition`** — one row per replication, carrying Tier 1 outcomes
@@ -177,6 +224,10 @@ and `.csv` (mirror):
   rank correlation, inversion rate, weakest-true-moderator rank).
 - **`results_moderator`** — one row per moderator per replication (importance,
   retained flag, pre-selection proportion, importance rank).
+
+`R/05_Analysis.R` also writes `data/results/prediction_by_condition.csv` (mean, SD, bias and
+RMSE of OOB R2 for every condition; supplementary table), and `R/Figures.R`
+writes the manuscript figures to `R/Figures/`.
 
 
 ## Reproducibility notes
@@ -188,7 +239,7 @@ and `.csv` (mirror):
   `checks/convergence_check.R` and `checks/tree_noise_check.R`.
 - `num.threads` is pinned to the Slurm allocation and baked into each MetaForest
   call as a literal (a technical constraint documented inline in
-  `R/03_Simulation1.R`).
+  `R/03_Simulation.R`).
 - `provenance/` captures `sessionInfo()` and node hardware for the run.
 
 

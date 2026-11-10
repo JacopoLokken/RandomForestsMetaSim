@@ -2,7 +2,7 @@
 #   The main analysis. For each replication of each condition, loads the
 #   pregenerated dataset (from 02), fits MetaForest (initial fit -> recursive
 #   pre-selection -> cross-validated final model), and writes one raw result
-#   file per rep. Aggregation into outcomes happens later, in 04_Results1.R.
+#   file per rep. Aggregation into outcomes happens later, in 04_Results.R.
 #
 # WHAT EACH REP RECORDS
 #   OOB R2 and MSE, two R2_max references (per-rep empirical oracle and the
@@ -53,7 +53,7 @@ conditions <- conditions[conditions$id == task_id, , drop = FALSE]
 ####
 
 
-N_REPS           <- as.integer(Sys.getenv("N_REPS", "1000"))  # full run. For a quick test: N_REPS=5 Rscript R/03_Simulation1.R
+N_REPS           <- as.integer(Sys.getenv("N_REPS", "1000"))  # full run. For a quick test: N_REPS=5 Rscript R/03_Simulation.R
 NUM_TREES        <- 2000       # NOTE: not used at the fit sites ( num.trees = 2000 is baked as a literal, see below). Kept for documentation
 PRESELECT_REPS   <- 100
 PRESELECT_CUTOFF <- 0.50
@@ -301,7 +301,14 @@ for (i in seq_len(nrow(conditions))) {
       fit_warns <<- c(fit_warns, conditionMessage(w)); invokeRestart("muffleWarning")
     }), error = function(e) { fit_error <<- conditionMessage(e); FALSE })  # hard failure -> record, do not crash
     
-    conv_warn <- any(grepl("converge", fit_warns, ignore.case = TRUE))     
+    # metafor signals REML non-convergence with stop(), not warning(); metaforest
+    # catches it and re-signals a warning with DIFFERENT text ("... estimate initial
+    # heterogeneity using metafor::rma using method ='REML'. Used DerSimonian-Laird
+    # method instead."). Grepping "converge" alone can therefore NEVER trip: it was
+    # FALSE for all 351,000 reps of the first run. Both patterns are matched here,
+    # and fit_warns is persisted below so the messages can be classified post hoc.
+    conv_warn <- any(grepl("converge|heterogeneity using metafor::rma",
+                           fit_warns, ignore.case = TRUE))
     if (!isTRUE(ok)) fit_status <- "fit_error"                             
     
     # 
@@ -312,8 +319,9 @@ for (i in seq_len(nrow(conditions))) {
       rep                     = r,
       status                  = fit_status,    
       n_retained              = n_retained,     
-      conv_warn               = conv_warn,      
-      fit_error               = fit_error,      
+      conv_warn               = conv_warn,
+      fit_warns               = fit_warns,
+      fit_error               = fit_error,
       r2_oob                  = r2_oob,
       mse_oob                 = mse_oob,
       var_y                   = var_y,

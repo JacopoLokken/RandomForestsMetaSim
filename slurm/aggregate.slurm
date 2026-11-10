@@ -7,7 +7,7 @@
 #SBATCH --output=logs/agg_%j.out
 #SBATCH --error=logs/agg_%j.err
 
-# Runs 04_Results1.R: aggregates data/results_raw/ into the tables in data/results/.
+# Runs 04_Results.R: aggregates data/results_raw/ into the tables in data/results/.
 # Run this ONCE, after every rep file is on disk (checks/wave_status.R reports
 # coverage). STUDY-SPECIFIC otherwise; only the CLUSTER-SPECIFIC lines need edits.
 
@@ -17,4 +17,4 @@ module load R/4.4.2-gfbf-2024a     # CLUSTER-SPECIFIC: your site's R (>= 4.4) mo
 module list
 
 cd /projects/ec600/jacopo_metaforest   # CLUSTER-SPECIFIC: set to your project root
-Rscript R/04_Results1.R
+Rscript R/04_Results.R

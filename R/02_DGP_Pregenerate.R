@@ -57,7 +57,7 @@ for (i in seq_len(nrow(conditions))) {
     if (file.exists(out_file)) next   # resumability
 
     # Unique deterministic seed per (cond, rep). Does not collide with the
-    # analysis seed in 03_Simulation1.R (that runs in a separate R session)
+    # analysis seed in 03_Simulation.R (that runs in a separate R session)
     seed <- cond$id * 10000L + r
 
     ds <- generate_dataset(
