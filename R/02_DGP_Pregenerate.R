@@ -1,11 +1,9 @@
-# PURPOSE
+# Purpose
 #   Generate every (condition, replication) dataset once and write it to disk,
 #   so the analysis step (03) reads a frozen DGP instead of regenerating data.
-#   This fixes the data across any re-analysis and decouples generation cost
-#   from analysis cost.
 #
-# HOW IT RUNS
-#   As a Slurm array: each task generates one condition (id == array index).
+# How does it run
+#   As a Slurm array --> each task generates one condition (id == array index).
 #   Resumable at the rep level (existing rep files are skipped), so a killed
 #   task just re-fills what is missing on resubmission.
 #

@@ -1,15 +1,15 @@
-# PURPOSE
+# Purpose
 #   Aggregate the raw per-rep files written by 03 into two tidy tables: a
 #   condition-level table (one row per rep, carrying Tier 1 outcomes plus the
 #   Tier 2 selection metrics) and a moderator-level table (one row per moderator
-#   per rep). Safe to run while 03 is still working: it only aggregates
+#   per rep). Safe to run while 03 is still working, as it only aggregates
 #   conditions that already have files under data/results_raw/.
 #
 # TIER 2 METRICS (per rep, computed in compute_tier2_summaries)
-#   selection performance against the known truth: sensitivity, specificity,
+#   selection performance against the known truth (sensitivity, specificity,
 #   FDR (overall and split by ES vs Study moderators), importance rank
 #   correlation, pairwise inversion rate, and the rank of the weakest true
-#   moderator. "true" vs "noise" status comes from the known betas in 01.
+#   moderator). "True" vs "noise" status comes from the known betas in 01.
 #
 # STUDY-SPECIFIC
 #   All logic here reflects the design in 01_DGP_functions.R (moderator layout,
@@ -47,7 +47,7 @@ compute_tier2_summaries <- function(mod_df) {
   ## A rep whose fit died writes retained and/or importance as all-NA (03
   ## pre-initialises both to NA and the tryCatch leaves them untouched). Such a
   ## rep carries no selection information and shouldn't be scored. The two
-  ## sources fail INDEPENDENTLY --> retained comes from pre-selection (step 5 in
+  ## sources fail independetly --> retained comes from pre-selection (step 5 in
   ## 03), importance from the final cross-validated forest (step 6). A rep that
   ## died in step 6 has valid classification metrics and no valid
   ## rank metrics, and is reported that way.

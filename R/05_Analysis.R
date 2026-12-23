@@ -442,4 +442,13 @@ cat("\n==== Odds ratios, interaction models: headline rates ====\n")
 print(noquote(sapply(head_mets, function(m) ci_tab(fits[[m]]$int, exp))))
 
 
-
+####
+#### Appendix: weights by rho_e (Table 22) ####
+####
+w22 <- cond[cond$n_j > 1 & cond$status == "ok", ]
+cat("\n==== Weights chosen by cross-validation (%), by rho_e ====\n")
+print(round(100 * prop.table(table(w22$selected_weights, w22$rho_e), 2), 1))
+cat("\n==== Initial tau2, mean by tau2_total (rows) and rho_e (columns) ====\n")
+print(round(tapply(w22$tau2_initial, list(w22$tau2_total, w22$rho_e), mean), 3))
+cat("\n==== Initial tau2, SD by tau2_total (rows) and rho_e (columns) ====\n")
+print(round(tapply(w22$tau2_initial, list(w22$tau2_total, w22$rho_e), sd), 3))

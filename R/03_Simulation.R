@@ -1,19 +1,19 @@
-# PURPOSE
+# Purpose
 #   The main analysis. For each replication of each condition, loads the
 #   pregenerated dataset (from 02), fits MetaForest (initial fit -> recursive
 #   pre-selection -> cross-validated final model), and writes one raw result
 #   file per rep. Aggregation into outcomes happens later, in 04_Results.R.
 #
-# WHAT EACH REP RECORDS
+# What is recorded
 #   OOB R2 and MSE, two R2_max references (per-rep empirical oracle and the
 #   analytical population value), initial/residual tau2, the selected weighting
 #   scheme, variable importance, retained-moderator flags, pre-selection
 #   proportions, and a fit status. Everything is pre-initialised to NA so a
 #   caught fit error still writes a complete, well-formed file.
 #
-# HOW IT RUNS
+# How does it run
 #   As a Slurm array (one condition per task) x rep chunking (one rep-block per
-#   task), driven by the submit scripts. Resumable at the rep level: every rep
+#   task), driven by the submit scripts. Resumable at the rep level --> every rep
 #   writes its own file atomically (tmp + rename) and existing files are skipped,
 #   so blocks fill in any order across separate submissions.
 #
@@ -64,18 +64,7 @@ PRESELECT_CUTOFF <- 0.50
 # ranger does its own multithreading (C++ std::thread). It does NOT read
 # OMP_NUM_THREADS. Left unset, it grabs every core it can detect on the node
 # (might oversubscribe cores). We pin it to the Slurm allocation.
-#
-# ALL FOUR call sites inject the value as a LITERAL via bquote(). The two
-# initial MetaForest() sites need this because preselect() replays the stored
-# call inside the metaforest namespace, where a bare variable is out of scope.
-# The two train() sites need it for the same CLASS of reason, discovered the
-# hard way: caret's ModelInfo_mf()$fit rebuilds the MetaForest call with
-# as.list(match.call()) and replays it via do.call(); for clustered data
-# (study supplied) MetaForest -> MF_cluster does match.call() a SECOND time. A
-# num.threads passed as the SYMBOL NUM_THREADS survives neither replay and every
-# fold dies with error "the ... list contains fewer than 3 elements". A literal integer
-# replays cleanly. Verified on one clustered cell: num.threads = 1 (literal)
-# succeeds, num.threads = NUM_THREADS (symbol) fails. Hence .(NUM_THREADS) below.
+
 NUM_THREADS <- as.integer(Sys.getenv("SLURM_CPUS_PER_TASK", "1"))
 
 
@@ -83,8 +72,7 @@ NUM_THREADS <- as.integer(Sys.getenv("SLURM_CPUS_PER_TASK", "1"))
 # Each array task can run only a BLOCK of the N_REPS replications, so walltime
 # per task is decoupled from the full 1000. Because every rep writes its own
 # file and existing files are skipped, blocks can be filled in any order /
-# across separate submissions. Defaults (N_CHUNKS=1, CHUNK=1) reproduce the old
-# behaviour: one task does all N_REPS reps.
+# across separate submissions. 
 #   N_CHUNKS = how many rep-blocks the 1000 reps are split into
 #   CHUNK    = which block THIS task runs (1..N_CHUNKS)
 # submit_light.sh / submit_heavy.sh submit the array N_CHUNKS times, once per CHUNK.
@@ -187,9 +175,9 @@ for (i in seq_len(nrow(conditions))) {
     ok <- tryCatch(withCallingHandlers({   ## wrap fitting steps 4-6
     
     # 
-    # 4. Initial MetaForest  (mirrors guided example: mf_rep)
+    # 4. Initial MetaForest  
     # num.trees passed as a literal so preselect() replays the call correctly.
-    # num.threads injected as a literal via bquote() for the SAME reason: it must
+    # num.threads injected as a literal via bquote() for the same reason, that is, it must
     # be in scope when preselect() re-evaluates the stored call. .(NUM_THREADS)
     # bakes the integer (read from the Slurm allocation) directly into the call.
     # 
@@ -225,18 +213,18 @@ for (i in seq_len(nrow(conditions))) {
     
     # 
     # 6. Cross-validated final model  (mirrors guided example)
-    #    num.threads MUST be a literal here too, so it is baked via eval(bquote()).
+    #    num.threads must be a literal here too, so it is baked via eval(bquote()).
     #    caret's ModelInfo_mf()$fit rebuilds the MetaForest call with match.call()
     #    and replays it via do.call(); for clustered data MetaForest -> MF_cluster
     #    replays it a second time. A num.threads passed as the SYMBOL NUM_THREADS
     #    fails both replays ("the ... list contains fewer than 3 elements", every
-    #    fold fails); a literal integer replays cleanly. This is NOT parallelising
+    #    fold fails); a literal integer replays cleanly. This is not parallelising
     #    caret -- caret's fold loop stays serial. It only pins the thread count of
     #    each ranger forest caret grows, exactly as at the sites above.
     # 
     if (length(retained_names) == 0) {
       
-      fit_status       <- "no_moderators_retained"  ## CHANGED from before: No grand-mean fallback (so,no pollution in perf metrcs)
+      fit_status       <- "no_moderators_retained"  # instead of grand mean fallback
       r2_oob           <- NA_real_
       mse_oob          <- NA_real_
       selected_weights <- NA_character_
@@ -304,8 +292,7 @@ for (i in seq_len(nrow(conditions))) {
     # metafor signals REML non-convergence with stop(), not warning(); metaforest
     # catches it and re-signals a warning with DIFFERENT text ("... estimate initial
     # heterogeneity using metafor::rma using method ='REML'. Used DerSimonian-Laird
-    # method instead."). Grepping "converge" alone can therefore NEVER trip: it was
-    # FALSE for all 351,000 reps of the first run. Both patterns are matched here,
+    # method instead.") Both patterns are matched here,
     # and fit_warns is persisted below so the messages can be classified post hoc.
     conv_warn <- any(grepl("converge|heterogeneity using metafor::rma",
                            fit_warns, ignore.case = TRUE))

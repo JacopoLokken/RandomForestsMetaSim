@@ -1,29 +1,18 @@
-# PURPOSE
+# Purpose
 #   Single source of truth for the data-generating process (DGP) and the
 #   experimental design. Sourced by 02_DGP_Pregenerate.R (generation),
 #   03_Simulation.R (analysis), and 04_Results.R (aggregation), so all three
 #   see identical factor levels, the same generate_dataset(), and the same
 #   condition grid.
 #
-# WHAT IT DEFINES
+# What is defined here
 #   - fixed parameters (grand mean, variance conventions)
 #   - the five design factors and their levels
-#   - generate_dataset(): one simulated meta-analytic dataset
+#   - generate_dataset() --> one simulated meta-analytic dataset
 #   - conditions: the fully crossed condition grid, with an integer id per cell
 #   - moderator name/level lookups used downstream
 #
-# DESIGN NOTE
-#   Within-study variance is always half of tau2_total, so between = within =
-#   tau2_total / 2 and ICC = 0.5 throughout.
 #
-# REPRODUCIBILITY
-#   generate_dataset(seed = ...) makes each dataset deterministic. Seeds are
-#   assigned by the callers, not here.
-#
-# STUDY-SPECIFIC
-#   Everything in this file is the study definition. To run a different design,
-#   this is the file to be replaced/modified replace. Nothing here is cluster-specific.
-
 
 # Fixed parameters
 MU     <- 0.5   # grand mean: effect sizes are centred around 0.5

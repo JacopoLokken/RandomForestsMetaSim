@@ -18,10 +18,10 @@ round(B, 3)
 cols <- c("#2a78d6", "#eb6834", "#1baf7a")   # n_j = 3 blue, 5 orange, 10 green
 ltys <- c(3, 2, 1)                           # dotted, dashed, solid
 pchs <- c(16, 17, 15)                        # circle, triangle, square
-nj_lab <- sapply(nj, function(v) as.expression(bquote(n[j] == .(v) ~ "effect sizes per study")))
+nj_lab <- sapply(nj, function(v) as.expression(bquote(n[j] == .(v))))
 
 pdf(file.path(fig_dir, "fig_prediction.pdf"), width = 7.5, height = 5.8, pointsize = 10)
-par(mfrow = c(2, 3), mar = c(2.6, 3.2, 1.8, 1.0), oma = c(2.0, 2.8, 2.4, 0.8),
+par(mfrow = c(2, 3), mar = c(2.6, 3.2, 1.8, 1.0), oma = c(2.0, 2.8, 3.2, 0.8),
     mgp = c(2, 0.55, 0), tcl = -0.3, las = 1)
 
 for (row in 1:2) {
@@ -53,7 +53,7 @@ mtext(expression(rho[e]), side = 1, outer = TRUE, line = 0.7)
 ## Legend across the top, outside the panels
 par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
 plot.new()
-legend("top", legend = nj_lab, col = cols, lty = ltys, pch = pchs, lwd = 1.8,
+legend("top", legend = nj_lab, col = cols, lty = ltys, pch = pchs, lwd = 1.8, cex = 1.3, pt.cex = 1.3,
        horiz = TRUE, bty = "n", seg.len = 3, x.intersp = 0.6, inset = 0.005)
 dev.off()
 
@@ -74,7 +74,7 @@ pdf(file.path(fig_dir, "fig_pred_dist.pdf"), width = 6.5, height = 3.6, pointsiz
 par(mar = c(3.4, 3.4, 1, 1), mgp = c(2.1, 0.55, 0), tcl = -0.3, las = 1)
 xl <- range(c(d0$x, d8$x, r2p)); yl <- c(0, max(d0$y, d8$y) * 1.05)
 plot(NA, xlim = xl, ylim = yl, bty = "l", ylab = "Density",
-     xlab = expression(R[OOB]^2 ~ "of a single synthesis"))
+     xlab = expression(R[OOB]^2 ~ "of a single dataset"))
 abline(v = 0, col = "grey80")
 polygon(d0$x, d0$y, col = adjustcolor(pal["blue"], 0.25),   border = pal["blue"],   lwd = 1.8)
 polygon(d8$x, d8$y, col = adjustcolor(pal["orange"], 0.25), border = pal["orange"], lwd = 1.8, lty = 2)
@@ -117,7 +117,7 @@ axis(1, at = seq(0, 100, 20))
 axis(2, at = bp, labels = labs[ord], tick = FALSE, line = -0.6)
 mtext(expression("% of " * R[pop]^2), side = 1, line = 2.1)
 legend("top", inset = c(0, -0.09), xpd = NA, horiz = TRUE, bty = "n", fill = cols3, border = "white",
-       legend = c("Recovered", expression("Lost to " * rho[e]), expression("Lost at " * rho[e] == 0)))
+       legend = c("Recovered", expression("Lost from " * rho[e] == 0), expression("Lost already at " * rho[e] == 0)))
 dev.off()
 
 #### 3. Forest plot of the pooled models (same coefficients as the model table) ####
@@ -170,7 +170,7 @@ dir.create(fig_dir, showWarnings = FALSE)
 pal    <- c(blue = "#2a78d6", orange = "#eb6834", green = "#1baf7a")
 cols   <- unname(pal); ltys <- c(3, 2, 1); pchs <- c(16, 17, 15)   # n_j = 3, 5, 10
 nj     <- c(3, 5, 10); dose <- c(0, 0.2, 0.5, 0.8)
-nj_lab <- sapply(nj, function(v) as.expression(bquote(n[j] == .(v) ~ "effect sizes per study")))
+nj_lab <- sapply(nj, function(v) as.expression(bquote(n[j] == .(v))))
 blocks <- c(ES = "Effect-size moderators", Study = "Study moderators")
 dep    <- selc[selc$n_j > 1, ]
 
@@ -195,7 +195,7 @@ y_range <- function(stem) {
 top_legend <- function() {
   par(fig = c(0, 1, 0, 1), oma = c(0, 0, 0, 0), mar = c(0, 0, 0, 0), new = TRUE)
   plot.new()
-  legend("top", legend = nj_lab, col = cols, lty = ltys, pch = pchs, lwd = 1.8,
+  legend("top", legend = nj_lab, col = cols, lty = ltys, pch = pchs, lwd = 1.8, cex = 1.3, pt.cex = 1.3,
          horiz = TRUE, bty = "n", seg.len = 3, x.intersp = 0.6, inset = 0.005)
 }
 
@@ -205,7 +205,7 @@ heads <- c("Sensitivity (%)", "Specificity (%)", "False discovery rate (%)")
 yr    <- lapply(stems, y_range)
 yr[[3]] <- c(10, 35)   # FDR on a wider axis, so a 1-point change does not look large
 pdf(file.path(fig_dir, "fig_sel_rates.pdf"), width = 7.5, height = 5.8, pointsize = 10)
-par(mfrow = c(2, 3), mar = c(2.6, 3.2, 1.8, 1.0), oma = c(2.0, 3.0, 2.4, 0.8),
+par(mfrow = c(2, 3), mar = c(2.6, 3.2, 1.8, 1.0), oma = c(2.0, 3.0, 3.2, 0.8),
     mgp = c(2, 0.55, 0), tcl = -0.3, las = 1)
 for (B in names(blocks)) for (j in seq_along(stems)) {
   print(dose_panel(paste0(stems[j], B), yr[[j]]))
@@ -253,7 +253,7 @@ stems <- c("all_true_", "no_noise_")
 heads <- c("Every true moderator kept (%)", "No noise moderator kept (%)")
 yr    <- lapply(stems, y_range)
 pdf(file.path(fig_dir, "fig_sel_recovery.pdf"), width = 6.5, height = 5.8, pointsize = 10)
-par(mfrow = c(2, 2), mar = c(2.6, 3.2, 1.8, 1.0), oma = c(2.0, 3.0, 2.4, 0.8),
+par(mfrow = c(2, 2), mar = c(2.6, 3.2, 1.8, 1.0), oma = c(2.0, 3.0, 3.2, 0.8),
     mgp = c(2, 0.55, 0), tcl = -0.3, las = 1)
 for (B in names(blocks)) for (j in seq_along(stems)) {
   print(dose_panel(paste0(stems[j], B), yr[[j]]))
@@ -314,7 +314,7 @@ lapply(G, function(a) round(a, 1))   # values quoted in the text
 ylims <- list(sens = c(0, 46), spec = c(-21, 0))
 heads <- c(sens = "Sensitivity gap (points)", spec = "Specificity gap (points)")
 pdf(file.path(fig_dir, "fig_sel_gap.pdf"), width = 7.5, height = 5.8, pointsize = 10)
-par(mfrow = c(2, 3), mar = c(2.6, 3.2, 1.8, 1.0), oma = c(2.0, 3.0, 2.4, 0.8),
+par(mfrow = c(2, 3), mar = c(2.6, 3.2, 1.8, 1.0), oma = c(2.0, 3.0, 3.2, 0.8),
     mgp = c(2, 0.55, 0), tcl = -0.3, las = 1)
 for (g in names(G)) for (t in seq_along(tau)) {
   M <- G[[g]][, , as.character(tau[t])]
