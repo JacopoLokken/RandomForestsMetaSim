@@ -1,51 +1,30 @@
-# Purpose
-#   Single source of truth for the data-generating process (DGP) and the
-#   experimental design. Sourced by 02_DGP_Pregenerate.R (generation),
-#   03_Simulation.R (analysis), and 04_Results.R (aggregation), so all three
-#   see identical factor levels, the same generate_dataset(), and the same
-#   condition grid.
-#
-# What is defined here
-#   - fixed parameters (grand mean, variance conventions)
-#   - the five design factors and their levels
-#   - generate_dataset() --> one simulated meta-analytic dataset
-#   - conditions: the fully crossed condition grid, with an integer id per cell
-#   - moderator name/level lookups used downstream
-#
-#
+# Design and data-generating process. Sourced by 02, 03, 04 and the checks.
 
-# Fixed parameters
-MU     <- 0.5   # grand mean: effect sizes are centred around 0.5
-V_BASE <- 0.07  # base sampling variance (documentation only; per-obs sampling variance is drawn later from U(0.04, 0.10))
-
-
+MU     <- 0.5    # grand mean
+V_BASE <- 0.07   # mean sampling variance; each v_ij is drawn from U(0.04, 0.10)
 
 ####
 #### Factors ####
 ####
 
-# FACTOR 1: Residual heterogeneity (tau2_total)
-tau2_levels <- c(0.01, 0.04, 0.16)   # low / medium / high (Note. Careful with language)
+tau2_levels <- c(0.01, 0.04, 0.16)     # residual heterogeneity
+k_levels    <- c(20, 40, 100)          # studies
+nj_levels   <- c(3, 5, 10)             # effect sizes per study (n_j = 1 is a separate block, below)
+rhoe_levels <- c(0.0, 0.2, 0.5, 0.8)   # sampling error correlation
 
-# FACTOR 2: Number of studies (k)
-k_levels <- c(20, 40, 100)
-
-# FACTOR 3: Effect sizes per study (n_j)
-nj_levels <- c(1, 3, 5, 10)
-
-# FACTOR 4: Sampling error correlation (rho_e)
-rhoe_levels <- c(0.0, 0.2, 0.5, 0.8)
-
-# FACTOR 5: Sparsity
+# Sparsity: the same coefficients for the effect-size (X) and the study (Z) moderators
 betas <- list(
   sparse   = c(0.144, 0.09, 0.0, 0.0, 0.0, 0.0),
   moderate = c(0.144, 0.09, 0.036, 0.0, 0.0, 0.0),
   dense    = c(0.144, 0.09, 0.036, 0.036, 0.0, 0.0)
 )
 
+MOD_NAMES  <- c(paste0("X", 1:6), paste0("Z", 1:6))
+MOD_LEVELS <- c(rep("ES", 6), rep("Study", 6))
+
 
 ####
-#### DATA GENERATING FUNCTION ####
+#### Data-generating function ####
 ####
 
 generate_dataset <- function(k, n_j, tau2_total, rho_e,
@@ -53,18 +32,14 @@ generate_dataset <- function(k, n_j, tau2_total, rho_e,
 
   if (!is.null(seed)) set.seed(seed)
 
-  # Variance components
   tau2   <- tau2_total / 2   # between-study variance
   omega2 <- tau2_total / 2   # within-study variance
 
-  # Between-study random effects
+  # Study random effects and study moderators
   u_j <- rnorm(k, mean = 0, sd = sqrt(tau2))
-
-  # Study-level moderators: Z1-Z6 ~ N(0,1)
   Z_study           <- matrix(rnorm(k * 6), nrow = k, ncol = 6)
   colnames(Z_study) <- paste0("Z", 1:6)
 
-  # Build one row per effect size
   rows <- vector("list", k)
 
   for (j in seq_len(k)) {
@@ -72,6 +47,7 @@ generate_dataset <- function(k, n_j, tau2_total, rho_e,
     w_ij <- rnorm(n_j, mean = 0, sd = sqrt(omega2))
     v_ij <- runif(n_j, min = 0.04, max = 0.10)
 
+    # Sampling errors, correlated within the study when rho_e > 0
     if (n_j == 1 || rho_e == 0) {
       e_ij <- rnorm(n_j, mean = 0, sd = sqrt(v_ij))
     } else {
@@ -82,11 +58,11 @@ generate_dataset <- function(k, n_j, tau2_total, rho_e,
       e_ij    <- as.vector(L %*% rnorm(n_j))
     }
 
+    # Effect-size moderators; study moderators repeated for each effect size
     X_es           <- matrix(rnorm(n_j * 6), nrow = n_j, ncol = 6)
     colnames(X_es) <- paste0("X", 1:6)
-
-    Z_j           <- matrix(rep(Z_study[j, ], each = n_j), nrow = n_j, ncol = 6)
-    colnames(Z_j) <- paste0("Z", 1:6)
+    Z_j            <- matrix(rep(Z_study[j, ], each = n_j), nrow = n_j, ncol = 6)
+    colnames(Z_j)  <- paste0("Z", 1:6)
 
     y_ij <- MU +
       as.vector(X_es %*% beta_es) +
@@ -108,39 +84,30 @@ generate_dataset <- function(k, n_j, tau2_total, rho_e,
 
 
 ####
-#### CONDITION GRID ####
+#### Condition grid ####
 ####
 
-# Independent block: n_j = 1, rho_e = 0
+# Independent block: n_j = 1, so rho_e = 0 (27 conditions)
 grid_ind <- expand.grid(
   tau2_total = tau2_levels,
   k          = k_levels,
   n_j        = 1,
   rho_e      = 0,
-  sparsity   = c("sparse", "moderate", "dense"),
+  sparsity   = names(betas),
   stringsAsFactors = FALSE
 )
 
-# Dependent block: n_j > 1, fully crossed with rho_e
+# Dependent block: n_j > 1, crossed with rho_e (324 conditions)
 grid_dep <- expand.grid(
   tau2_total = tau2_levels,
   k          = k_levels,
-  n_j        = c(3, 5, 10),
+  n_j        = nj_levels,
   rho_e      = rhoe_levels,
-  sparsity   = c("sparse", "moderate", "dense"),
+  sparsity   = names(betas),
   stringsAsFactors = FALSE
 )
 
-conditions    <- rbind(grid_ind, grid_dep)
-conditions$id <- seq_len(nrow(conditions))
-
+conditions     <- rbind(grid_ind, grid_dep)
+conditions$id  <- seq_len(nrow(conditions))
 conditions$dep <- ifelse(conditions$n_j == 1, "Independent",
                          ifelse(conditions$rho_e == 0, "HE", "CHE"))
-
-
-####
-#### Moderator labels (used downstream) ####
-####
-
-MOD_NAMES  <- c(paste0("X", 1:6), paste0("Z", 1:6))
-MOD_LEVELS <- c(rep("ES", 6), rep("Study", 6))
