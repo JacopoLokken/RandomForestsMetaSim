@@ -84,9 +84,7 @@ the run, three monitor it while it runs.
 │       ├── fig_prediction.pdf
 │       ├── fig_pred_dist.pdf
 │       ├── fig_pred_split.pdf
-│       ├── fig_pred_forest.pdf
 │       ├── fig_sel_rates.pdf
-│       ├── fig_sel_counts.pdf
 │       ├── fig_sel_recovery.pdf
 │       ├── fig_sel_forest.pdf
 │       └── fig_sel_gap.pdf
@@ -134,14 +132,14 @@ results are archived at https://doi.org/10.5281/zenodo.25560828.
 ## Requirements
 
 - R >= 4.4 (developed on 4.4.2)
-- R packages: `metaforest`, `metafor`, `caret`, `ranger`, `MASS`, `clubSandwich`
+- R packages: `metaforest`, `metafor`, `caret`, `ranger`, `clubSandwich`
 - For the cluster path: a Slurm scheduler. The pipeline runs on a single
   machine without Slurm (see below).
 
 Install the packages once:
 
 ```r
-install.packages(c("metaforest", "metafor", "caret", "ranger", "MASS", "clubSandwich"))
+install.packages(c("metaforest", "metafor", "caret", "ranger", "clubSandwich"))
 ```
 
 
@@ -178,12 +176,12 @@ sbatch slurm/aggregate.slurm
 
 ### Analysis and figures
 
-`R/05_Analysis.R` reads `results_condition.csv` and `results_moderator.csv`
-from `data/results/` and computes the numbers, tables and pooled models
+`R/05_Analysis.R` reads `results_condition.csv` from `data/results/` and computes the numbers, tables and pooled models
 reported in the Results. `R/Figures.R` uses objects created by
 `R/05_Analysis.R`, so run both in the same R session, in that order, with the
-project root as the working directory (if you only have the aggregated CSVs,
-put them in `data/results/` first).
+project root as the working directory. Without running the simulation, download
+`results_condition.csv` from https://doi.org/10.5281/zenodo.25560828 and put it
+in `data/results/` first.
 
 ```r
 setwd("path/to/RandomForestsMetaSim")   # the project root
